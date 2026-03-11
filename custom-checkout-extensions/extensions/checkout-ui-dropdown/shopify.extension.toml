@@ -33,11 +33,16 @@ api_access = true
 # products, customers, and more. Learn more:
 # https://shopify.dev/docs/api/checkout-ui-extensions/latest/configuration#metafields
 
+
+
+# This example defines a metafield with the namespace `custom` and key `location_option`. You can access this metafield on the checkout resources, and use it to store information related to your extension.
+# For example, you could use this metafield to store a pickup location for an order, and then access that information in your extension to display it to customers during checkout.
 [[extensions.metafields]]
 namespace = "custom"
 key = "location_option"
 
-
+# You can define as many metafields as you need, and they will be loaded on the checkout resources. Learn more:
+# https://shopify.dev/docs/api/checkout-ui-extensions/latest/configuration#metaf
 [[extensions.metafields]]
 namespace = "my_app_settings"
 key = "dropdown_options"

@@ -1,242 +1,376 @@
-# Shopify App Template for Node
+# Custom App — Shopify Embedded Application
 
-This is a template for building a [Shopify app](https://shopify.dev/docs/apps/getting-started) using Node and React. It contains the basics for building a Shopify app.
+---
 
-Rather than cloning this repo, you can use your preferred package manager and the Shopify CLI with [these steps](#installing-the-template).
+## 1. Project Overview
 
-## Benefits
+**Custom App** is a fully embedded Shopify application built with the Shopify CLI scaffold. It runs inside the Shopify Admin as an iframe and provides merchants with a centralized dashboard to view and manage their store data. The app communicates with Shopify's REST and GraphQL Admin APIs through a secure Express.js backend, and presents a polished React + Polaris frontend.
 
-Shopify apps are built on a variety of Shopify tools to create a great merchant experience. The [create an app](https://shopify.dev/docs/apps/getting-started/create) tutorial in our developer documentation will guide you through creating a Shopify app using this template.
+**Core capabilities include:**
 
-The Node app template comes with the following out-of-the-box functionality:
+- **Dashboard** — Displays store name, total product count, total order count, live collections table, and a Chart.js bar chart visualizing store metrics.
+- **Products Page** — Lists all products with their IDs, titles, and prices fetched from Shopify REST API.
+- **Orders Page** — Lists all orders with IDs, names, and total prices fetched from Shopify REST API.
+- **Customers Page** — Lists all customers with IDs, full names, and email addresses.
+- **Checkout Settings (SaveDropDown)** — Allows merchants to configure dropdown options that are saved as Shopify metafields and consumed by the companion `custom-checkout-extensions` checkout extensions.
+- **Theme Extension** — A Newsletter Signup block (`custom-extension`) that merchants can add to any section of their storefront via the theme editor.
 
-- OAuth: Installing the app and granting permissions
-- GraphQL Admin API: Querying or mutating Shopify admin data
-- REST Admin API: Resource classes to interact with the API
-- Shopify-specific tooling:
-  - AppBridge
-  - Polaris
-  - Webhooks
+---
 
-## Tech Stack
+## 2. Code Flow Explanation
 
-This template combines a number of third party open-source tools:
+### Top-Level Structure
 
-- [Express](https://expressjs.com/) builds the backend.
-- [Vite](https://vitejs.dev/) builds the [React](https://reactjs.org/) frontend.
-- [React Router](https://reactrouter.com/) is used for routing. We wrap this with file-based routing.
-- [React Query](https://react-query.tanstack.com/) queries the Admin API.
-- [`i18next`](https://www.i18next.com/) and related libraries are used to internationalize the frontend.
-  - [`react-i18next`](https://react.i18next.com/) is used for React-specific i18n functionality.
-  - [`i18next-resources-to-backend`](https://github.com/i18next/i18next-resources-to-backend) is used to dynamically load app translations.
-  - [`@formatjs/intl-localematcher`](https://formatjs.io/docs/polyfills/intl-localematcher/) is used to match the user locale with supported app locales.
-  - [`@formatjs/intl-locale`](https://formatjs.io/docs/polyfills/intl-locale) is used as a polyfill for [`Intl.Locale`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale) if necessary.
-  - [`@formatjs/intl-pluralrules`](https://formatjs.io/docs/polyfills/intl-pluralrules) is used as a polyfill for [`Intl.PluralRules`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/PluralRules) if necessary.
-
-The following Shopify tools complement these third-party tools to ease app development:
-
-- [Shopify API library](https://github.com/Shopify/shopify-node-api) adds OAuth to the Express backend. This lets users install the app and grant scope permissions.
-- [App Bridge React](https://shopify.dev/docs/apps/tools/app-bridge/getting-started/using-react) adds [authentication to API requests](https://shopify.dev/docs/api/app-bridge-library/apis/resource-fetching) in the frontend and renders components outside of the App’s iFrame.
-- [Polaris React](https://polaris.shopify.com/) is a powerful design system and component library that helps developers build high quality, consistent experiences for Shopify merchants.
-- [File-based routing](https://github.com/Shopify/shopify-frontend-template-react/blob/main/Routes.jsx) makes creating new pages easier.
-- [`@shopify/i18next-shopify`](https://github.com/Shopify/i18next-shopify) is a plugin for [`i18next`](https://www.i18next.com/) that allows translation files to follow the same JSON schema used by Shopify [app extensions](https://shopify.dev/docs/apps/checkout/best-practices/localizing-ui-extensions#how-it-works) and [themes](https://shopify.dev/docs/themes/architecture/locales/storefront-locale-files#usage).
-
-## Getting started
-
-### Requirements
-
-1. You must [download and install Node.js](https://nodejs.org/en/download/) if you don't already have it.
-1. You must [create a Shopify partner account](https://partners.shopify.com/signup) if you don’t have one.
-1. You must create a store for testing if you don't have one, either a [development store](https://help.shopify.com/en/partners/dashboard/development-stores#create-a-development-store) or a [Shopify Plus sandbox store](https://help.shopify.com/en/partners/dashboard/managing-stores/plus-sandbox-store).
-
-### Installing the template
-
-This template can be installed using your preferred package manager:
-
-Using yarn:
-
-```shell
-yarn create @shopify/app --template=node
+```
+custom-app/
+├── shopify.app.toml                  # Primary app config (production)
+├── shopify.app.custom-app.toml       # Alternate/dev environment config
+├── package.json                      # Root workspace manifest
+├── Dockerfile                        # Docker support for production
+├── extensions/
+│   └── custom-extension/             # Shopify Theme Extension
+│       ├── blocks/app-form.liquid    # Newsletter signup block
+│       ├── assets/                   # Extension icons/assets
+│       ├── snippets/                 # Liquid snippets
+│       ├── locales/                  # Translation files
+│       └── shopify.extension.toml   # Extension configuration
+└── web/
+    ├── index.js                      # Express backend entry point
+    ├── shopify.js                    # Shopify API + session configuration
+    ├── product-creator.js            # Helper to create sample products
+    ├── privacy.js                    # GDPR webhook handlers
+    ├── shopify.web.toml              # Web component config for Shopify CLI
+    ├── database.sqlite               # SQLite session storage
+    └── frontend/
+        ├── App.jsx                   # Root React component
+        ├── Routes.jsx                # File-based routing engine
+        ├── index.jsx                 # React DOM entry point
+        ├── index.html                # HTML shell (Vite)
+        ├── vite.config.js            # Vite bundler config
+        ├── components/
+        │   ├── index.js              # Component barrel export
+        │   ├── TopBar.jsx            # Fixed top navigation bar
+        │   ├── SideBar.jsx           # Fixed left navigation sidebar
+        │   ├── Orders.jsx            # Orders component
+        │   ├── SaveDropDown.jsx      # Metafield-backed settings form
+        │   └── providers/            # Polaris + React Query providers
+        ├── pages/
+        │   ├── index.jsx             # Dashboard (Home)
+        │   ├── Products.jsx          # Products list page
+        │   ├── Orders.jsx            # Orders list page
+        │   ├── Customers.jsx         # Customers list page
+        │   ├── ExitIframe.jsx        # Handles iframe exit redirect
+        │   └── NotFound.jsx          # 404 fallback
+        └── utils/                    # Shared utilities
 ```
 
-Using npm:
+### How the Code Works — Step by Step
 
-```shell
-npm init @shopify/app@latest -- --template=node
+**Step 1 — App Initialization (`web/shopify.js`)**
+The `shopifyApp()` factory is called with the API version, REST resource bindings, auth paths, webhook path, and an SQLite session storage adapter. This creates a configured middleware object (`shopify`) that is exported and used throughout the backend.
+
+**Step 2 — Backend Server (`web/index.js`)**
+Express is initialized. Three standard Shopify middleware routes are mounted first: the OAuth begin path, the OAuth callback path (which redirects to the app root on success), and the webhook POST handler (which invokes GDPR privacy handlers). All routes under `/api/*` are protected by `shopify.validateAuthenticatedSession()`, which checks that a valid session exists for the incoming merchant.
+
+**Step 3 — API Routes**
+The following REST/GraphQL endpoints are registered:
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/store/info` | Fetches shop name and sales via REST |
+| GET | `/api/products/count` | GraphQL `productsCount` query |
+| GET | `/api/orders/count` | GraphQL `orders.totalCount` query |
+| GET | `/api/collections` | GraphQL — first 20 collections |
+| GET | `/api/products` | REST — up to 50 products |
+| GET | `/api/orders` | REST — up to 50 orders (any status) |
+| GET | `/api/customers` | REST — up to 50 customers |
+| POST | `/api/products` | Creates sample products via `productCreator` |
+| POST | `/api/save-options` | Saves dropdown options to a shop metafield |
+| GET | `/api/get-options` | Reads `my_app_settings/dropdown_options` metafield |
+
+**Step 4 — Frontend Boot (`frontend/index.jsx → App.jsx`)**
+React mounts into the HTML shell. `App.jsx` wraps everything in `PolarisProvider` (Shopify's design system), `BrowserRouter`, and `QueryProvider` (React Query). `TopBar` and `SideBar` are rendered as fixed UI chrome, and `Routes` renders the active page inside a left-offset content area.
+
+**Step 5 — File-Based Routing (`Routes.jsx`)**
+`import.meta.glob` discovers all JSX files inside `/pages/`. Their file paths are transformed into URL paths (e.g., `./pages/Products.jsx` → `/products`). React Router `<Route>` entries are created dynamically. Any unmatched URL falls back to `NotFound`.
+
+**Step 6 — Pages Fetch Data**
+Each page calls the corresponding `/api/...` endpoint on mount via `useEffect`. Data is mapped into arrays compatible with Polaris `<DataTable>` rows and rendered.
+
+**Step 7 — SaveDropDown / Metafield Bridge**
+`SaveDropDown.jsx` loads existing options from `/api/get-options` on mount and populates a multiline text field. On save, it POSTs the newline-separated options string to `/api/save-options`, which writes a `multi_line_text_field` metafield at `my_app_settings/dropdown_options`. This metafield is later read by the `checkout-ui-dropdown` extension inside `custom-checkout-extensions`.
+
+---
+
+## 3. TOML File Details
+
+### `shopify.app.toml` (Primary / Production Config)
+
+```toml
+client_id = "4e64ae7bdc3d6670a0310c632d3ab947"
+```
+The unique identifier for this app registration in the Shopify Partner Dashboard. Used during OAuth and API calls to identify the app.
+
+```toml
+name = "custom-app"
+```
+The display name of the app as it appears in the Shopify Admin and Partner Dashboard.
+
+```toml
+application_url = "https://example.com"
+```
+The root URL where the app is hosted. Shopify redirects merchants here after installation. Must be updated to the real deployment URL before going live.
+
+```toml
+embedded = true
+```
+Tells Shopify to load the app inside an Admin iframe using Shopify App Bridge, enabling embedded app features such as session tokens and context-aware navigation.
+
+```toml
+[webhooks]
+api_version = "2026-04"
+```
+Declares the Shopify API version that webhook payloads will be formatted against. Using `2026-04` ensures compatibility with the latest API schema.
+
+```toml
+[access_scopes]
+scopes = "write_products,read_products,read_orders,read_customers"
+```
+The OAuth permission scopes requested when a merchant installs the app:
+- `write_products` — create/update/delete products
+- `read_products` — read product data
+- `read_orders` — read order data
+- `read_customers` — read customer records
+
+```toml
+[auth]
+redirect_urls = [ "https://example.com/api/auth" ]
+```
+The OAuth callback URL Shopify will redirect to after the merchant approves installation. Must match the `callbackPath` in `shopify.js`.
+
+```toml
+[build]
+automatically_update_urls_on_dev = true
+```
+When running `shopify app dev`, the CLI automatically updates `application_url` and `redirect_urls` to the active tunnel URL, removing the need for manual updates during local development.
+
+### `shopify.app.custom-app.toml` (Alternate Environment Config)
+
+Mirrors the primary TOML but uses a different `client_id` (`43741b429cbbcfc320fccdd891086c11`) and a reduced scope of only `write_products`. Used when switching environments via `shopify app env use` — for example, pointing at a separate development app registration in the Partner Dashboard.
+
+### `extensions/custom-extension/shopify.extension.toml`
+
+```toml
+name = "Newsletter Signup"
+```
+Human-readable name shown in the theme editor and Partner Dashboard.
+
+```toml
+type = "theme"
+```
+Declares this as a **Theme App Extension**, which allows it to inject Liquid blocks directly into a merchant's storefront theme.
+
+```toml
+uid = "newsletter-signup-block"
+```
+A stable unique identifier for this extension. Used by Shopify to track the extension across deploys.
+
+```toml
+icon = "assets/newsletter-icon.png"
+```
+The icon displayed in the theme editor block picker when merchants browse available blocks.
+
+---
+
+## 4. Metadata
+
+| Field | Value |
+|-------|-------|
+| App Name | custom-app |
+| Version | 1.0.0 |
+| Author | Lenovo |
+| License | UNLICENSED (private) |
+| Client ID (primary) | `4e64ae7bdc3d6670a0310c632d3ab947` |
+| Client ID (alternate env) | `43741b429cbbcfc320fccdd891086c11` |
+| API Version (webhooks) | 2026-04 |
+| OAuth Scopes | `write_products`, `read_products`, `read_orders`, `read_customers` |
+| Session Storage | SQLite (`web/database.sqlite`) |
+| Backend Port | 3000 (default) |
+| Frontend Build Tool | Vite |
+| UI Framework | React + Shopify Polaris |
+
+---
+
+## 5. Integration and Flow
+
+### OAuth / Installation Flow
+
+1. Merchant visits the app install URL.
+2. Shopify redirects to `/api/auth`, triggering `shopify.auth.begin()`.
+3. The merchant approves permissions on Shopify's OAuth screen.
+4. Shopify redirects to `/api/auth/callback`.
+5. `shopify.auth.callback()` exchanges the code for an access token and stores the session in SQLite.
+6. The merchant is redirected to the app root, now served inside the Shopify Admin iframe.
+
+### Request Authentication
+
+Every `/api/*` request passes through `shopify.validateAuthenticatedSession()`. This middleware verifies the session token (App Bridge session token in embedded mode) and attaches the active session to `res.locals.shopify.session`, which is then passed to all API client calls.
+
+### Metafield Bridge to Checkout Extensions
+
+```
+Merchant edits SaveDropDown in App Dashboard
+       ↓
+POST /api/save-options
+       ↓
+Shopify REST API writes shop metafield:
+  namespace: "my_app_settings"
+  key: "dropdown_options"
+  type: "multi_line_text_field"
+  value: "Option A\nOption B\nOption C"
+       ↓
+checkout-ui-dropdown extension (in custom-checkout-extensions)
+reads this metafield via useAppMetafields() at checkout time
+       ↓
+Renders dynamic select options for the customer
+       ↓
+Customer's selection saved as cart metafield "custom/location_option"
 ```
 
-Using pnpm:
+### Webhook Flow
 
-```shell
-pnpm create @shopify/app@latest --template=node
+GDPR-required webhooks (`customers/data_request`, `customers/redact`, `shop/redact`) are handled in `privacy.js` and registered at `/api/webhooks`. The Shopify CLI registers these automatically based on `shopify.app.toml`.
+
+---
+
+## 6. Features and Screens
+
+### Dashboard (`pages/index.jsx`)
+- **Store Name card** — Shows the connected Shopify store name.
+- **Total Products card** — Live count fetched via GraphQL `productsCount`.
+- **Total Orders card** — Live count fetched via GraphQL `orders.totalCount`.
+- **Bar Chart** — Visual comparison of products, orders, and total sales using Chart.js with blue, red, and cyan bars.
+- **Collections DataTable** — Lists the first 20 collections (ID, Title, Handle).
+- **Checkout Settings (SaveDropDown)** — Embedded multiline text field for configuring checkout dropdown options, persisted as a metafield and consumed by `checkout-ui-dropdown`.
+
+### Products (`pages/Products.jsx`)
+Polaris `DataTable` showing all products: ID, Title, and the first variant's price. Data fetched from REST `/api/products` (up to 50 products).
+
+### Orders (`pages/Orders.jsx`)
+Polaris `DataTable` showing all orders: ID, Order Name, and Total Price. Data fetched from REST `/api/orders` (up to 50 orders, any status).
+
+### Customers (`pages/Customers.jsx`)
+Polaris `DataTable` showing all customers: ID, Full Name, and Email. Data fetched from REST `/api/customers` (up to 50 customers).
+
+### TopBar (`components/TopBar.jsx`)
+Fixed black header bar (z-index: 1000) at the top of the screen. Displays the store name fetched live from `/api/store/info`. Shows a login prompt if the session is unauthenticated (401 response).
+
+### SideBar (`components/SideBar.jsx`)
+Fixed left sidebar (200px wide, top: 50px) with icon-based navigation using Material UI icons:
+- 🏠 Home → `/`
+- 🏪 Products → `/products`
+- 🛒 Orders → `/orders`
+- 👥 Customers → `/customers`
+
+Uses React Router `NavLink` with active-state styling. The main content area is offset with `marginLeft: 220px`.
+
+### Theme Extension — Newsletter Signup (`extensions/custom-extension`)
+A Liquid block merchants add to any theme section via the Shopify Theme Editor:
+- A configurable heading (schema setting: "Form Heading", default: "Subscribe to our Newsletter")
+- An email input field with focus styling
+- A black subscribe button with hover animation (lift effect)
+- A JavaScript success message shown for 3 seconds after submission
+- Fully responsive layout with a mobile breakpoint at 480px
+- Implemented as a single `blocks/app-form.liquid` file with embedded CSS and JavaScript
+
+---
+
+## 7. Setup Instructions
+
+### Prerequisites
+
+- Node.js 18+ and npm
+- [Shopify CLI](https://shopify.dev/docs/apps/tools/cli): `npm install -g @shopify/cli`
+- A Shopify Partner account and a development store
+- An app created in the Partner Dashboard (Client ID ready)
+
+### Installation
+
+```bash
+# Navigate to the app folder
+cd shopify_app/custom-app
+
+# Install all workspace dependencies (root + web + frontend)
+npm install
 ```
 
-This will clone the template and install the required dependencies.
+### Configuration
 
-#### Local Development
+1. Open `shopify.app.toml`.
+2. Confirm `client_id` matches the app registered in your Partner Dashboard.
+3. The `application_url` and `redirect_urls` will be auto-updated during local dev.
 
-[The Shopify CLI](https://shopify.dev/docs/apps/tools/cli) connects to an app in your Partners dashboard. It provides environment variables, runs commands in parallel, and updates application URLs for easier development.
+### Running Locally
 
-You can develop locally using your preferred package manager. Run one of the following commands from the root of your app.
-
-Using yarn:
-
-```shell
-yarn dev
-```
-
-Using npm:
-
-```shell
+```bash
 npm run dev
+# or:
+shopify app dev
 ```
 
-Using pnpm:
+The CLI will:
+- Start a local tunnel (Cloudflare or ngrok)
+- Update the TOML URLs to the tunnel address
+- Start the Express backend on port 3000
+- Start the Vite frontend dev server
+- Open a browser prompt to install the app on your development store
 
-```shell
-pnpm run dev
+### Building for Production
+
+```bash
+npm run build
+# or:
+shopify app build
 ```
 
-Open the URL generated in your console. Once you grant permission to the app, you can start development.
+### Deploying Extensions and Config
 
-## Deployment
-
-### Application Storage
-
-This template uses [SQLite](https://www.sqlite.org/index.html) to store session data. The database is a file called `database.sqlite` which is automatically created in the root. This use of SQLite works in production if your app runs as a single instance.
-
-The database that works best for you depends on the data your app needs and how it is queried. You can run your database of choice on a server yourself or host it with a SaaS company. Here’s a short list of databases providers that provide a free tier to get started:
-
-| Database   | Type             | Hosters                                                                                                                                                                                                                               |
-| ---------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MySQL      | SQL              | [Digital Ocean](https://www.digitalocean.com/try/managed-databases-mysql), [Planet Scale](https://planetscale.com/), [Amazon Aurora](https://aws.amazon.com/rds/aurora/), [Google Cloud SQL](https://cloud.google.com/sql/docs/mysql) |
-| PostgreSQL | SQL              | [Digital Ocean](https://www.digitalocean.com/try/managed-databases-postgresql), [Amazon Aurora](https://aws.amazon.com/rds/aurora/), [Google Cloud SQL](https://cloud.google.com/sql/docs/postgres)                                   |
-| Redis      | Key-value        | [Digital Ocean](https://www.digitalocean.com/try/managed-databases-redis), [Amazon MemoryDB](https://aws.amazon.com/memorydb/)                                                                                                        |
-| MongoDB    | NoSQL / Document | [Digital Ocean](https://www.digitalocean.com/try/managed-databases-mongodb), [MongoDB Atlas](https://www.mongodb.com/atlas/database)                                                                                                  |
-
-To use one of these, you need to change your session storage configuration. To help, here’s a list of [SessionStorage adapter packages](https://github.com/Shopify/shopify-api-js/blob/main/packages/shopify-api/docs/guides/session-storage.md).
-
-### Build
-
-The frontend is a single page app. It requires the `SHOPIFY_API_KEY`, which you can find on the page for your app in your partners dashboard. Paste your app’s key in the command for the package manager of your choice:
-
-Using yarn:
-
-```shell
-cd web/frontend/ && SHOPIFY_API_KEY=REPLACE_ME yarn build
+```bash
+npm run deploy
+# or:
+shopify app deploy
 ```
 
-Using npm:
+Pushes the app configuration and all extensions to Shopify.
 
-```shell
-cd web/frontend/ && SHOPIFY_API_KEY=REPLACE_ME npm run build
+### Viewing App Info
+
+```bash
+npm run info
+# or:
+shopify app info
 ```
 
-Using pnpm:
+### Running the Theme Extension Locally
 
-```shell
-cd web/frontend/ && SHOPIFY_API_KEY=REPLACE_ME pnpm run build
-```
+The `custom-extension` theme extension is included in the `extensions/` workspace. It is automatically picked up by `shopify app dev` and can be previewed in the Theme Editor of your development store by navigating to **Online Store → Themes → Customize**, then adding the "Newsletter Signup" block to any section.
 
-You do not need to build the backend.
+### Connecting to `custom-checkout-extensions`
 
-## Hosting
+To power the checkout dropdown with dynamic options:
 
-When you're ready to set up your app in production, you can follow [our deployment documentation](https://shopify.dev/docs/apps/deployment/web) to host your app on a cloud provider like [Heroku](https://www.heroku.com/) or [Fly.io](https://fly.io/).
+1. Ensure both `custom-app` and `custom-checkout-extensions` are installed on the same development store.
+2. Open the `custom-app` dashboard → go to the **Checkout Settings** section.
+3. Enter location/preference options (one per line) and click **Update & Save**.
+4. These options will appear in the `checkout-ui-dropdown` extension during checkout.
 
-When you reach the step for [setting up environment variables](https://shopify.dev/docs/apps/deployment/web#set-env-vars), you also need to set the variable `NODE_ENV=production`.
+### Environment Variables
 
-## Known issues
+Set automatically by the Shopify CLI during `shopify app dev`. For production, set them manually:
 
-### Hot module replacement and Firefox
-
-When running the app with the CLI in development mode on Firefox, you might see your app constantly reloading when you access it.
-That happened in previous versions of the CLI, because of the way HMR websocket requests work.
-
-We fixed this issue with v3.4.0 of the CLI, so after updating it, you can make the following changes to your app's `web/frontend/vite.config.js` file:
-
-1. Change the definition `hmrConfig` object to be:
-
-   ```js
-   const host = process.env.HOST
-     ? process.env.HOST.replace(/https?:\/\//, "")
-     : "localhost";
-
-   let hmrConfig;
-   if (host === "localhost") {
-     hmrConfig = {
-       protocol: "ws",
-       host: "localhost",
-       port: 64999,
-       clientPort: 64999,
-     };
-   } else {
-     hmrConfig = {
-       protocol: "wss",
-       host: host,
-       port: process.env.FRONTEND_PORT,
-       clientPort: 443,
-     };
-   }
-   ```
-
-1. Change the `server.host` setting in the configs to `"localhost"`:
-
-   ```js
-   server: {
-     host: "localhost",
-     ...
-   ```
-
-### I can't get past the ngrok "Visit site" page
-
-When you’re previewing your app or extension, you might see an ngrok interstitial page with a warning:
-
-```text
-You are about to visit <id>.ngrok.io: Visit Site
-```
-
-If you click the `Visit Site` button, but continue to see this page, then you should run dev using an alternate tunnel URL that you run using tunneling software.
-We've validated that [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/run-tunnel/trycloudflare/) works with this template.
-
-To do that, you can [install the `cloudflared` CLI tool](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/install-and-setup/installation/), and run:
-
-```shell
-# Note that you can also use a different port
-cloudflared tunnel --url http://localhost:3000
-```
-
-Out of the logs produced by cloudflare you will notice a https URL where the domain ends with `trycloudflare.com`. This is your tunnel URL. You need to copy this URL as you will need it in the next step.
-
-```shell
-2022-11-11T19:57:55Z INF Requesting new quick Tunnel on trycloudflare.com...
-2022-11-11T19:57:58Z INF +--------------------------------------------------------------------------------------------+
-2022-11-11T19:57:58Z INF |  Your quick Tunnel has been created! Visit it at (it may take some time to be reachable):  |
-2022-11-11T19:57:58Z INF |  https://randomly-generated-hostname.trycloudflare.com                                     |
-2022-11-11T19:57:58Z INF +--------------------------------------------------------------------------------------------+
-```
-
-Below you would replace `randomly-generated-hostname` with what you have copied from the terminal. In a different terminal window, navigate to your app's root and with the URL from above you would call:
-
-```shell
-# Using yarn
-yarn dev --tunnel-url https://randomly-generated-hostname.trycloudflare.com:3000
-# or using npm
-npm run dev --tunnel-url https://randomly-generated-hostname.trycloudflare.com:3000
-# or using pnpm
-pnpm dev --tunnel-url https://randomly-generated-hostname.trycloudflare.com:3000
-```
-
-## Developer resources
-
-- [Introduction to Shopify apps](https://shopify.dev/docs/apps/getting-started)
-- [App authentication](https://shopify.dev/docs/apps/auth)
-- [Shopify CLI](https://shopify.dev/docs/apps/tools/cli)
-- [Shopify API Library documentation](https://github.com/Shopify/shopify-api-js#readme)
-- [Getting started with internationalizing your app](https://shopify.dev/docs/apps/best-practices/internationalization/getting-started)
-  - [i18next](https://www.i18next.com/)
-    - [Configuration options](https://www.i18next.com/overview/configuration-options)
-  - [react-i18next](https://react.i18next.com/)
-    - [`useTranslation` hook](https://react.i18next.com/latest/usetranslation-hook)
-    - [`Trans` component usage with components array](https://react.i18next.com/latest/trans-component#alternative-usage-components-array)
-  - [i18n-ally VS Code extension](https://marketplace.visualstudio.com/items?itemName=Lokalise.i18n-ally)
+| Variable | Description |
+|----------|-------------|
+| `SHOPIFY_API_KEY` | Your app's client ID |
+| `SHOPIFY_API_SECRET` | Your app's client secret |
+| `BACKEND_PORT` | Port for the Express server (default: 3000) |
+| `NODE_ENV` | `development` or `production` |

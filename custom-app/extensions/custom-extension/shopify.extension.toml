@@ -1,0 +1,5 @@
+name = "Newsletter Signup"
+type = "theme"
+uid = "newsletter-signup-block"
+icon = "assets/newsletter-icon.png"
+
